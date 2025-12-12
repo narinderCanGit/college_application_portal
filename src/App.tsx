@@ -9,8 +9,11 @@ import { useLocalStorage } from './hooks/useLocalStorage'
 
 export default function App() {
   const [dark, setDark] = useLocalStorage('ui:dark', false)
-  const [draft, setDraft] = useLocalStorage('app:draft', null)
+  const [draft, setDraft] = useLocalStorage<any>('app:draft', null)
   const [showPreview, setShowPreview] = React.useState(false)
+
+  // live form data for completeness
+  const [liveData, setLiveData] = React.useState<any>(draft ?? { name: '', email: '', files: [], videoProgress: 0, notes: '' })
 
   React.useEffect(() => {
     document.documentElement.classList.toggle('dark', !!dark)
@@ -18,6 +21,7 @@ export default function App() {
 
   function handleSaveDraft(data: any) {
     setDraft(data)
+    setLiveData((d: any) => ({ ...d, ...data }))
     alert('Draft saved locally')
   }
 
@@ -26,15 +30,26 @@ export default function App() {
       <Header onToggleDark={() => setDark((d: any) => !d)} dark={!!dark} />
       <main className="container grid md:grid-cols-3 gap-4 mt-4">
         <div className="md:col-span-2 space-y-4">
-          <MultiStepForm onSaveDraft={handleSaveDraft} />
-          <VideoTutorial />
+          <MultiStepForm
+            onSaveDraft={handleSaveDraft}
+            onProgress={(percent: number, data: any) => {
+              // parent receives progress + current data
+              setLiveData((d: any) => ({ ...d, ...data }))
+            }}
+          />
+          <VideoTutorial
+            videoId="intro-1"
+            onProgress={(pct) => {
+              setLiveData((d: any) => ({ ...d, videoProgress: pct }))
+            }}
+          />
         </div>
 
         <aside className="space-y-4">
-          <ProfileCompleteness percent={draft ? 80 : 40} />
+          <ProfileCompleteness data={liveData} />
           <ChatAI />
           <button onClick={() => setShowPreview((s) => !s)} className="w-full py-2 border rounded">{showPreview ? 'Hide' : 'Show'} Preview</button>
-          {showPreview && <ApplicationPreview data={draft ?? { name: 'N/A', email: 'N/A', files: [] }} />}
+          {showPreview && <ApplicationPreview data={liveData ?? { name: 'N/A', email: 'N/A', files: [] }} />}
         </aside>
       </main>
     </div>
